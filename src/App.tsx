@@ -1,28 +1,28 @@
-import React, { lazy, Suspense, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
-const SearchPage = lazy(() => import('./pages/SearchPage').then(module => ({ default: module.SearchPage })));
-const PropertyDetailPage = lazy(() => import('./pages/PropertyDetailPage').then(module => ({ default: module.PropertyDetailPage })));
-const ListPropertyPage = lazy(() => import('./pages/ListPropertyPage').then(module => ({ default: module.ListPropertyPage })));
-const SavedHomesPage = lazy(() => import('./pages/SavedHomesPage').then(module => ({ default: module.SavedHomesPage })));
-const AreasPage = lazy(() => import('./pages/AreasPage').then(module => ({ default: module.AreasPage })));
-const AgentsPage = lazy(() => import('./pages/AgentsPage').then(module => ({ default: module.AgentsPage })));
-const AboutPage = lazy(() => import('./pages/AboutPage').then(module => ({ default: module.AboutPage })));
-const ContactPage = lazy(() => import('./pages/ContactPage').then(module => ({ default: module.ContactPage })));
-const SellerDashboardPage = lazy(() => import('./pages/SellerDashboardPage').then(module => ({ default: module.SellerDashboardPage })));
-const MyShelteredPage = lazy(() => import('./pages/MyShelteredPage').then(module => ({ default: module.MyShelteredPage })));
-const SignInPage = lazy(() => import('./pages/SignInPage').then(module => ({ default: module.SignInPage })));
-const RegisterPage = lazy(() => import('./pages/RegisterPage').then(module => ({ default: module.RegisterPage })));
-const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then(module => ({ default: module.ForgotPasswordPage })));
-const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage').then(module => ({ default: module.ResetPasswordPage })));
-const EmailVerificationPage = lazy(() => import('./pages/EmailVerificationPage').then(module => ({ default: module.EmailVerificationPage })));
-const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage').then(module => ({ default: module.AdminDashboardPage })));
-const MyPaymentsPage = lazy(() => import('./pages/MyPaymentsPage').then(module => ({ default: module.MyPaymentsPage })));
-const TermsOfServicePage = lazy(() => import('./pages/TermsOfServicePage').then(module => ({ default: module.TermsOfServicePage })));
-const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage').then(module => ({ default: module.PrivacyPolicyPage })));
-const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage').then(module => ({ default: module.SubscriptionPage })));
+import { SearchPage } from './pages/SearchPage';
+import { PropertyDetailPage } from './pages/PropertyDetailPage';
+import { ListPropertyPage } from './pages/ListPropertyPage';
+import { SavedHomesPage } from './pages/SavedHomesPage';
+import { AreasPage } from './pages/AreasPage';
+import { AgentsPage } from './pages/AgentsPage';
+import { AboutPage } from './pages/AboutPage';
+import { ContactPage } from './pages/ContactPage';
+import { SellerDashboardPage } from './pages/SellerDashboardPage';
+import { MyShelteredPage } from './pages/MyShelteredPage';
+import { SignInPage } from './pages/SignInPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { EmailVerificationPage } from './pages/EmailVerificationPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { MyPaymentsPage } from './pages/MyPaymentsPage';
+import { TermsOfServicePage } from './pages/TermsOfServicePage';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { SubscriptionPage } from './pages/SubscriptionPage';
 import { refreshAuthenticatedSession } from './services/authApi';
 
 // Modals
@@ -217,11 +217,7 @@ const AppContent: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-neutral-50 text-neutral-900">
       <Navbar />
-      <main className="flex-1">
-        <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-600" role="status" aria-live="polite">Loading page...</div>}>
-          {renderCurrentPage()}
-        </Suspense>
-      </main>
+      <main className="flex-1">{renderCurrentPage()}</main>
       {showAuthCopyright ? (
         <footer className="shrink-0 px-4 py-3 text-center text-[11px] text-slate-500">
           © 2026 Sheltered Global Real Estate Marketplace. All rights reserved.

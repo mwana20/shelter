@@ -173,7 +173,3 @@ The frontend client in `src/services/backendApi.ts` implements and communicates 
 6. Visit `#/my-payments` to see your pending transaction.
 7. Switch to **Role: Admin**, navigate to `#/admin`, find the pending transaction in the ledger, and click **Approve & Unlock**.
 8. Refresh or return to the property as the buyer: the location is now fully unlocked!
-
-## Network configuration and acceptance
-
-See [network acceptance](docs/network-acceptance.md). The development proxy target is loaded from Vite environment files. Production retains the existing same-origin rewrite pending infrastructure verification.
