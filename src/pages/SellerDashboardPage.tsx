@@ -228,6 +228,7 @@ export const SellerDashboardPage: React.FC = () => {
     setVerificationSubmitted(true);
     setCurrentUser({
       ...currentUser,
+      accountStatus: 'PENDING',
       verificationStatus: 'Pending Review'
     });
     showNotification('Verification request submitted for compliance inspection.', 'success');

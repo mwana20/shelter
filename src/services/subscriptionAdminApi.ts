@@ -51,6 +51,20 @@ export interface AdminPropertyReview {
   reviewHistory: Array<{ id: string; action: string; notes?: string | null; fromStatus: string; toStatus: string; createdAt: string }>;
 }
 
+export interface AdminSellerAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  role: 'SELLER' | 'AGENT';
+  accountStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
+  approvedAt?: string | null;
+  companyName?: string | null;
+  agencyLicense?: string | null;
+  country?: string | null;
+  createdAt: string;
+}
+
 export interface AdminPropertyStatistics {
   totalProperties: number;
   soldProperties: number;
@@ -111,6 +125,18 @@ export const subscriptionAdminApi = {
 
   revoke: (subscriptionId: string, reason: string) =>
     adminRequest<SubscriptionRecord>(`/admin/subscriptions/${encodeURIComponent(subscriptionId)}/revoke`, 'PUT', { reason }),
+
+  listSellerAccounts: async (status = 'PENDING'): Promise<AdminSellerAccount[]> => {
+    const query = new URLSearchParams({ page: '1', limit: '100', status });
+    const result = await adminRequest<{ items: AdminSellerAccount[] }>(`/admin/owners?${query}`);
+    return result.items || [];
+  },
+
+  approveSellerAccount: (userId: string) =>
+    adminRequest<{ user: AdminSellerAccount }>(`/admin/owners/${encodeURIComponent(userId)}/approve`, 'PUT'),
+
+  rejectSellerAccount: (userId: string, reason: string) =>
+    adminRequest<{ user: AdminSellerAccount }>(`/admin/owners/${encodeURIComponent(userId)}/reject`, 'PUT', { reason }),
 
   listProperties: async (status = 'PENDING_REVIEW'): Promise<{ items: AdminPropertyReview[]; totalItems: number }> => {
     const items: AdminPropertyReview[] = [];

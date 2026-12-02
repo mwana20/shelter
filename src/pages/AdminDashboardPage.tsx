@@ -42,6 +42,7 @@ import {
   AdminSubscriptionConfig,
   AdminSubscriptionUser,
   AdminPropertyStatistics,
+  AdminSellerAccount,
   subscriptionAdminApi
 } from '../services/subscriptionAdminApi';
 
@@ -67,7 +68,7 @@ export const AdminDashboardPage: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<
-    'inventory' | 'moderation' | 'locking' | 'payments' | 'viewings' | 'analytics' | 'subscriptions' | 'profile'
+    'inventory' | 'moderation' | 'seller-accounts' | 'locking' | 'payments' | 'viewings' | 'analytics' | 'subscriptions' | 'profile'
   >('analytics');
 
   const dashboardNavGroups: Array<{
@@ -83,6 +84,7 @@ export const AdminDashboardPage: React.FC = () => {
       items: [
         { label: 'Property Inventory', tab: 'inventory', icon: <Home className="h-4 w-4" /> },
         { label: 'Listing Approvals', tab: 'moderation', icon: <Shield className="h-4 w-4" /> },
+        { label: 'Seller Accounts', tab: 'seller-accounts', icon: <ShieldCheck className="h-4 w-4" /> },
         { label: 'Transactions', tab: 'payments', icon: <CreditCard className="h-4 w-4" /> },
         { label: 'Subscriptions', tab: 'subscriptions', icon: <Building2 className="h-4 w-4" /> }
       ]
@@ -154,6 +156,9 @@ export const AdminDashboardPage: React.FC = () => {
   const [grantReason, setGrantReason] = useState('');
   const [revocationTarget, setRevocationTarget] = useState<AdminSubscription | null>(null);
   const [revocationReason, setRevocationReason] = useState('');
+  const [sellerAccounts, setSellerAccounts] = useState<AdminSellerAccount[]>([]);
+  const [sellerAccountStatus, setSellerAccountStatus] = useState('PENDING');
+  const [sellerAccountsLoading, setSellerAccountsLoading] = useState(false);
 
   useEffect(() => {
     setLocalSettings(locationLockSettings);
@@ -201,6 +206,47 @@ export const AdminDashboardPage: React.FC = () => {
   useEffect(() => {
     if (activeTab === 'moderation') void fetchPropertyReviewQueue();
   }, [activeTab, isAdmin, propertyReviewFilter]);
+
+  const fetchSellerAccounts = async () => {
+    if (!isAdmin) return;
+    setSellerAccountsLoading(true);
+    try {
+      setSellerAccounts(await subscriptionAdminApi.listSellerAccounts(sellerAccountStatus));
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Failed to load seller accounts.', 'error');
+    } finally {
+      setSellerAccountsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'seller-accounts') void fetchSellerAccounts();
+  }, [activeTab, isAdmin, sellerAccountStatus]);
+
+  const handleApproveSellerAccount = async (account: AdminSellerAccount) => {
+    try {
+      await subscriptionAdminApi.approveSellerAccount(account.id);
+      showNotification(`${account.fullName}'s seller account was approved.`, 'success');
+      await fetchSellerAccounts();
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Failed to approve seller account.', 'error');
+    }
+  };
+
+  const handleRejectSellerAccount = async (account: AdminSellerAccount) => {
+    const reason = window.prompt('Enter a rejection reason:')?.trim();
+    if (!reason || reason.length < 5) {
+      if (reason !== undefined) showNotification('A rejection reason of at least 5 characters is required.', 'error');
+      return;
+    }
+    try {
+      await subscriptionAdminApi.rejectSellerAccount(account.id, reason);
+      showNotification(`${account.fullName}'s seller account was rejected.`, 'info');
+      await fetchSellerAccounts();
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Failed to reject seller account.', 'error');
+    }
+  };
 
   const fetchPropertyInventory = async () => {
     if (!isAdmin) return;
@@ -493,6 +539,10 @@ export const AdminDashboardPage: React.FC = () => {
     moderation: {
       title: 'Listing Approvals',
       subtitle: 'Review submitted listings and approve or return them for correction.'
+    },
+    'seller-accounts': {
+      title: 'Seller Accounts',
+      subtitle: 'Review seller and agent applications, then approve or reject account access.'
     },
     locking: {
       title: 'Administration Settings',
@@ -1288,7 +1338,64 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 4: MODERATION */}
+        {/* TAB 4: SELLER ACCOUNT APPROVAL */}
+        {activeTab === 'seller-accounts' && (
+          <div className="rounded-3xl border border-neutral-200/90 bg-white p-6 shadow-xs sm:p-8">
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-neutral-900">Seller & agent applications</h3>
+                <p className="mt-1 text-xs text-neutral-500">Approve accounts before they can publish or upload property media.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={sellerAccountStatus}
+                  onChange={(event) => setSellerAccountStatus(event.target.value)}
+                  className="rounded-lg border border-neutral-300 px-3 py-2 text-xs"
+                  aria-label="Filter seller account status"
+                >
+                  <option value="PENDING">Pending</option>
+                  <option value="APPROVED">Approved</option>
+                  <option value="REJECTED">Rejected</option>
+                  <option value="ALL">All statuses</option>
+                </select>
+                <button type="button" onClick={() => void fetchSellerAccounts()} className="rounded-lg border border-neutral-300 p-2 text-neutral-700" aria-label="Refresh seller accounts">
+                  <RefreshCw className={`h-4 w-4 ${sellerAccountsLoading ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {sellerAccountsLoading ? (
+              <p className="py-8 text-center text-sm text-neutral-500">Loading seller accounts...</p>
+            ) : sellerAccounts.length === 0 ? (
+              <p className="py-8 text-center text-sm text-neutral-500">No seller accounts match this status.</p>
+            ) : (
+              <div className="divide-y divide-neutral-100">
+                {sellerAccounts.map((account) => (
+                  <article key={account.id} className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-sm font-bold text-neutral-900">{account.fullName}</p>
+                        <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${account.accountStatus === 'APPROVED' ? 'bg-emerald-50 text-emerald-700' : account.accountStatus === 'REJECTED' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'}`}>
+                          {account.accountStatus}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-neutral-500">{account.email} · {account.role}{account.phone ? ` · ${account.phone}` : ''}</p>
+                      {account.companyName && <p className="mt-1 text-xs text-neutral-600">{account.companyName}{account.agencyLicense ? ` · License ${account.agencyLicense}` : ''}</p>}
+                    </div>
+                    {account.accountStatus === 'PENDING' && (
+                      <div className="flex shrink-0 gap-2">
+                        <button type="button" onClick={() => void handleApproveSellerAccount(account)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">Approve</button>
+                        <button type="button" onClick={() => void handleRejectSellerAccount(account)} className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">Reject</button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: MODERATION */}
         {activeTab === 'moderation' && (
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-neutral-200/90 shadow-xs space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
