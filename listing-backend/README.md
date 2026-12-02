@@ -83,7 +83,7 @@ listing-backend/
 - Access tokens are short-lived and validated against an active `AuthSession` record on protected requests.
 - Refresh tokens are rotated and stored only as hashes in the database; the raw refresh token is sent in an HttpOnly cookie.
 - The refresh cookie is a browser-session cookie. It is `Secure` in production and uses `AUTH_COOKIE_SAME_SITE` (defaults to `none` in production for cross-site frontend/API hosting and `lax` in development).
-- CORS allows exact origins configured through `CORS_ORIGIN` (loopback defaults in development). Production requires explicit HTTPS origins for every supported frontend. Do not include URL paths.
+- CORS allows the production Vercel frontend at `https://shelter-coral.vercel.app` and any additional exact origins configured through `CORS_ORIGIN` on the API host. Do not include URL paths.
 - `POST /api/v1/auth/logout` invalidates the server-side session and clears the refresh cookie.
 
 ### 5. Dual Payment Options
@@ -172,10 +172,10 @@ The seed command does not create a default admin password. The administrator sig
 `npm install` runs `prisma generate` automatically through the `postinstall` script. The production `npm start` command runs `prisma migrate deploy` before starting the API, so the generated client and additive schema migrations are both applied when the service deploys. The Prisma CLI is a production dependency for these deployment steps. Do not use `prisma migrate dev` against production.
 
 ### Proxy Trust
-Set `TRUST_PROXY_HOPS=0` for direct local execution. Production requires an explicit integer verified against every permitted ingress path; do not infer a hop count from the number of providers. An authenticated gateway may supply `X-Client-IP` with `X-Proxy-Secret`; otherwise the configured Express client IP is used. IPv4-mapped addresses are normalized; IPv6 keys use /64. See [network acceptance](../docs/network-acceptance.md).
+The Express app trusts one proxy hop for client IP resolution. This matches the Render deployment topology and allows `express-rate-limit` to key limits by the originating client IP. Do not change this to `true` or trust forwarded headers from arbitrary sources; if the hosting proxy topology changes, adjust the hop count to match it.
 
 ### API Rate Limits
-The global API limit defaults to 300 requests per IP key per 15 minutes; `/health` is excluded. `RATE_LIMIT_MAX_REQUESTS` and `RATE_LIMIT_WINDOW_MS` override this default. Authentication routes retain their separate 10-request limit per 15 minutes by default (`AUTH_RATE_LIMIT_MAX_REQUESTS`). If either environment variable is explicitly set in the deployment environment, update it there for the new limit to take effect.
+The global API limit defaults to 300 requests per IP per 15 minutes; `/health` is excluded. `RATE_LIMIT_MAX_REQUESTS` and `RATE_LIMIT_WINDOW_MS` override this default. Authentication routes retain their separate 10-request limit per 15 minutes by default (`AUTH_RATE_LIMIT_MAX_REQUESTS`). If either environment variable is explicitly set in the deployment environment, update it there for the new limit to take effect.
 
 ### Start Server
 ```bash

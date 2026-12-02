@@ -1,5 +1,4 @@
 import dotenv from 'dotenv';
-import { resolveNetworkConfig } from './network.js';
 dotenv.config();
 
 const positiveInt = (value, fallback) => {
@@ -9,7 +8,6 @@ const positiveInt = (value, fallback) => {
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const isProduction = NODE_ENV === 'production';
-const network = resolveNetworkConfig({ ...process.env, NODE_ENV });
 
 const resolveJwtSecret = (envNames) => {
   const names = Array.isArray(envNames) ? envNames : [envNames];
@@ -44,7 +42,9 @@ export const env = {
     VERIFY_EXPIRATION: process.env.JWT_VERIFY_EXPIRATION || '24h'
   },
 
-  ...network,
+  CORS_ORIGIN: process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
+    : ['http://localhost:3000', 'http://localhost:5173'],
 
   STRIPE: {
     SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
@@ -54,9 +54,9 @@ export const env = {
   },
 
   R2: {
-    ACCOUNT_ID: process.env.R2_ACCOUNT_ID || '',
-    ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID || '',
-    SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY || '',
+    ACCOUNT_ID: process.env.R2_ACCOUNT_ID || '33f7046fc19ea2b952c2c8079899eeee',
+    ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID || '7d2908c666cdfbd35c04c610586eeec8',
+    SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY || 'a4f3a3fc0e030df158be84ffb58f615bfc9f770774b0cfd1993bc82db07e29e3',
     BUCKET_NAME: process.env.R2_BUCKET_NAME || 'sheltered-property-media',
     PUBLIC_URL: process.env.R2_PUBLIC_URL || process.env.R2_PUBLIC_DOMAIN || '',
     MAX_IMAGE_SIZE_BYTES: positiveInt(process.env.R2_MAX_IMAGE_SIZE_BYTES, 12 * 1024 * 1024),

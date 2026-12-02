@@ -1,13 +1,40 @@
 import cors from 'cors';
 import { env } from './env.js';
-import { isAllowedOrigin } from './network.js';
+
+// Keep the app's known origins available even when CORS_ORIGIN is set in production.
+const allowedOrigins = [
+  ...new Set(
+    [
+      'https://shelter-coral.vercel.app',
+      'https://sheltermkn.netlify.app',
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://127.0.0.1:3000',
+      'http://10.200.0.78:3000',
+      'http://localhost:5173',
+      ...env.CORS_ORIGIN
+    ]
+      .map(origin => origin.trim().replace(/\/+$/, ''))
+      .filter(Boolean)
+  )
+];
 
 export const corsOptions = {
   origin: (origin, callback) => {
-    if (isAllowedOrigin(origin, env.CORS_ORIGIN)) return callback(null, true);
-    const error = new Error('Origin not allowed by CORS');
-    error.statusCode = 403;
-    return callback(error);
+    // Allow requests without an Origin header (server-to-server)
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    const normalizedOrigin = origin.trim().replace(/\/+$/, '');
+
+    if (allowedOrigins.includes(normalizedOrigin)) {
+      return callback(null, true);
+    }
+
+    console.error(`CORS rejected origin: ${origin}`);
+
+    return callback(new Error(`Origin not allowed by CORS: ${origin}`));
   },
 
   credentials: true,
