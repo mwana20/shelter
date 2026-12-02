@@ -1,14 +1,6 @@
 import { UserProfile, UserRole } from '../types';
 
-const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
-const normalizedApiBaseUrl = configuredApiBaseUrl?.trim().replace(/\/+$/, '');
-
-export const API_BASE_URL =
-  import.meta.env.PROD
-    ? '/api/v1'
-    : normalizedApiBaseUrl && normalizedApiBaseUrl !== '/api'
-      ? normalizedApiBaseUrl
-      : '/api/v1';
+export const API_BASE_URL = '/api/v1';
 const ACCESS_TOKEN_KEY = 'sheltered_access_token';
 const REFRESH_TOKEN_KEY = 'sheltered_refresh_token';
 
