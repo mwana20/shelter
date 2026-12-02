@@ -10,8 +10,14 @@ export function normalizeOrigin(value, production = false) {
     throw new Error('CORS_ORIGIN must contain exact HTTP(S) origins without paths or wildcards');
   }
   const url = new URL(value.trim());
-  if (url.username || url.password || (production && url.protocol !== 'https:')) {
-    throw new Error('Invalid CORS_ORIGIN: credentials are forbidden and production requires HTTPS');
+  const isLoopback = url.hostname === 'localhost'
+    || url.hostname === '::1'
+    || /^127(?:\.\d{1,3}){3}$/.test(url.hostname);
+  if (url.username || url.password) {
+    throw new Error('Invalid CORS_ORIGIN: credentials are forbidden');
+  }
+  if (production && url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopback)) {
+    throw new Error('Invalid CORS_ORIGIN: production requires HTTPS unless the origin is loopback HTTP');
   }
   return url.origin;
 }

@@ -11,6 +11,14 @@ test('development defaults are loopback only and trust zero hops', () => {
 test('production requires explicit HTTPS origins and trust configuration', () => {
   const input = { NODE_ENV: 'production', CORS_ORIGIN: 'https://example.com', TRUST_PROXY_HOPS: '1' };
   assert.deepEqual(resolveNetworkConfig(input), { CORS_ORIGIN: ['https://example.com'], TRUST_PROXY_HOPS: 1 });
+  assert.deepEqual(resolveNetworkConfig({
+    NODE_ENV: 'production',
+    CORS_ORIGIN: 'https://example.com,http://localhost:3000,http://localhost:5173',
+    TRUST_PROXY_HOPS: '1'
+  }), {
+    CORS_ORIGIN: ['https://example.com', 'http://localhost:3000', 'http://localhost:5173'],
+    TRUST_PROXY_HOPS: 1
+  });
   for (const value of ['', 'http://example.com', '*', 'https://*.example.com', 'https://example.com/path', 'https://user@example.com']) {
     assert.throws(() => resolveNetworkConfig({ ...input, CORS_ORIGIN: value }));
   }
